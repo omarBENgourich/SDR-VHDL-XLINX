@@ -17,21 +17,12 @@ entity iq_mixer is
 end iq_mixer;
 
 architecture Behavioral of iq_mixer is
-
-    -- Multiplying two 12-bit signed numbers creates a 24-bit signed result (12 + 12 = 24 bits).
-    -- Keeping these registered inside the clocked process lets ISE 14.7 map them directly
-    -- into hardware DSP48A1 multiplier slices on the Spartan-6.
-    signal mult_i : SIGNED(23 downto 0) := (others => '0');
-    signal mult_q : SIGNED(23 downto 0) := (others => '0');
-
 begin
-
     process(clk)
+        variable mult_i, mult_q : signed(23 downto 0);
     begin
         if rising_edge(clk) then
             if rst = '1' then
-                mult_i    <= (others => '0');
-                mult_q    <= (others => '0');
                 i_out     <= (others => '0');
                 q_out     <= (others => '0');
                 valid_out <= '0';
@@ -41,15 +32,11 @@ begin
                 -- Run multiplication only when NCO outputs a valid sample
                 if valid_in = '1' then
                     -- Complex down-conversion: x[n] * exp(-j*w*n) = x[n]*cos - j*x[n]*sin
-                    mult_i <= data_in * cos_in;
-                    mult_q <= -(data_in * sin_in); -- Negative sign shifts spectrum DOWN to 0 Hz
-
-                    -- BIT-WIDTH SCALING (24-bit -> 16-bit):
-                    -- Max input (2047) * Max NCO (2047) = 4,190,209 (fits in 23 signed bits: 22 downto 0).
-                    -- Bit 23 is just a redundant sign bit. By slicing bits (22 downto 7), we keep
-                    -- the top 16 most significant bits and drop the noisy bottom 7 fractional bits.
-                    i_out <= mult_i(22 downto 7);
-                    q_out <= mult_q(22 downto 7);
+                    mult_i := data_in * cos_in;
+                    mult_q := -(data_in * sin_in); -- Negative sign shifts spectrum DOWN to 0 Hz
+                    -- Reserve one bit of headroom before the FIR.
+                    i_out <= mult_i(23 downto 8);
+                    q_out <= mult_q(23 downto 8);
 
                     -- Signal the next block (FIR channel filter) that new I/Q samples are ready
                     valid_out <= '1';

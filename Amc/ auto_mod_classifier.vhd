@@ -42,6 +42,7 @@ begin
         variable abs_i, abs_q   : UNSIGNED(16 downto 0);
         variable max_iq, min_iq : UNSIGNED(16 downto 0);
         variable inst_env       : UNSIGNED(16 downto 0);
+        variable peak : unsigned(16 downto 0);
         variable env_avg        : UNSIGNED(16 downto 0);
         variable thresh_am      : UNSIGNED(17 downto 0);
         variable thresh_fm      : UNSIGNED(17 downto 0);
@@ -84,21 +85,23 @@ begin
                         env_avg := resize(shift_right(env_sum + resize(inst_env, 26), 9), 17); -- Divide by 512 (>> 9)
 
                         -- Ensure final sample is included in peak check
-                        if inst_env > env_max then
-                            env_max <= inst_env;
+                        peak := env_max;
+                        if inst_env > peak then
+                            peak := inst_env;
                         end if;
 
                         -- Only classify if signal power is above the noise floor (squelch)
                         if env_avg > NOISE_FLOOR then
                             -- Hysteresis thresholds:
                             -- AM threshold = 1.25 * env_avg = env_avg + (env_avg >> 2)
-                            -- FM threshold = 1.125 * env_avg = env_avg + (env_avg >> 3)
+                            -- FM threshold = 1.1875 * env_avg (experimental)
                             thresh_am := resize(env_avg, 18) + resize(shift_right(env_avg, 2), 18);
-                            thresh_fm := resize(env_avg, 18) + resize(shift_right(env_avg, 3), 18);
+                            thresh_fm := resize(env_avg, 18) + resize(shift_right(env_avg, 3), 18)
+                                         + resize(shift_right(env_avg, 4), 18);
 
-                            if resize(env_max, 18) > thresh_am then
+                            if resize(peak, 18) > thresh_am then
                                 window_is_fm := '0'; -- High envelope variation -> AM
-                            elsif resize(env_max, 18) < thresh_fm then
+                            elsif resize(peak, 18) < thresh_fm then
                                 window_is_fm := '1'; -- Constant envelope -> FM
                             else
                                 window_is_fm := candidate_fm; -- Inside deadband -> keep previous state
@@ -106,7 +109,7 @@ begin
 
                             -- Require 4 consecutive consistent windows (~2 ms) to switch mode
                             if window_is_fm = candidate_fm then
-                                if confirm_cnt < 4 then
+                                if confirm_cnt < 3 then
                                     confirm_cnt <= confirm_cnt + 1;
                                 else
                                     if candidate_fm = '1' then
@@ -119,6 +122,8 @@ begin
                                 candidate_fm <= window_is_fm;
                                 confirm_cnt  <= 1;
                             end if;
+                        else
+                            confirm_cnt <= 0;
                         end if;
 
                         -- Reset accumulators for next 512-sample window

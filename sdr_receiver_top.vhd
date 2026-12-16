@@ -130,6 +130,7 @@ architecture Structural of sdr_receiver_top is
 
     -- NCO -> Mixer
     signal cos_nco, sin_nco : SIGNED(11 downto 0);
+    signal rf_hold : signed(11 downto 0);
     signal nco_valid        : STD_LOGIC;
 
     -- Mixer -> FIR Filter
@@ -178,6 +179,17 @@ begin
     -- =========================================================================
 
     -- Stage 1A: Local Oscillator (NCO / DDS)
+    process(clk)
+    begin
+        if rising_edge(clk) then
+            if rst = '1' then
+                rf_hold <= (others => '0');
+            elsif sample_strobe = '1' then
+                rf_hold <= rf_data_in;
+            end if;
+        end if;
+    end process;
+
     U1_NCO : nco_dds
         port map (
             clk       => clk,
@@ -194,7 +206,7 @@ begin
         port map (
             clk       => clk,
             rst       => rst,
-            data_in   => rf_data_in,
+            data_in   => rf_hold,
             cos_in    => cos_nco,
             sin_in    => sin_nco,
             valid_in  => nco_valid,
