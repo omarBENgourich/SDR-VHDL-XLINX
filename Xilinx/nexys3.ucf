@@ -1,0 +1,35 @@
+# Pins for the Digilent Nexys 3 (Spartan-6 XC6SLX16, package CSG324, speed -3).
+# For another board: keep the NET names and replace only the LOC pins and the clock period.
+
+# Clock, 100 MHz
+NET "clk_board" LOC = "V10" | IOSTANDARD = LVCMOS33;
+NET "clk_board" TNM_NET = "clk_board";
+TIMESPEC "TS_clk_board" = PERIOD "clk_board" 10 ns HIGH 50%;
+# 50 MHz clock made inside the chip.
+# If ISE says it cannot find "clk_50", put a # in front of the next two lines.
+NET "clk_50" TNM_NET = "clk_50";
+TIMESPEC "TS_clk_50" = PERIOD "clk_50" 20 ns HIGH 50%;
+
+# Centre button = reset
+NET "btn_reset" LOC = "B8" | IOSTANDARD = LVCMOS33;
+
+# Switches
+NET "sw<0>" LOC = "T10" | IOSTANDARD = LVCMOS33;
+NET "sw<1>" LOC = "T9"  | IOSTANDARD = LVCMOS33;
+NET "sw<2>" LOC = "V9"  | IOSTANDARD = LVCMOS33;
+NET "sw<3>" LOC = "M8"  | IOSTANDARD = LVCMOS33;
+NET "sw<4>" LOC = "N8"  | IOSTANDARD = LVCMOS33;
+NET "sw<5>" LOC = "U8"  | IOSTANDARD = LVCMOS33;
+
+# LEDs
+NET "led<0>" LOC = "U16" | IOSTANDARD = LVCMOS33;
+NET "led<1>" LOC = "V16" | IOSTANDARD = LVCMOS33;
+NET "led<2>" LOC = "U15" | IOSTANDARD = LVCMOS33;
+NET "led<3>" LOC = "V15" | IOSTANDARD = LVCMOS33;
+NET "led<4>" LOC = "M11" | IOSTANDARD = LVCMOS33;
+NET "led<5>" LOC = "N11" | IOSTANDARD = LVCMOS33;
+NET "led<6>" LOC = "R11" | IOSTANDARD = LVCMOS33;
+NET "led<7>" LOC = "T11" | IOSTANDARD = LVCMOS33;
+
+# 1-bit audio on connector JA, pin 1
+NET "audio_pin" LOC = "T12" | IOSTANDARD = LVCMOS33;
